@@ -16,7 +16,7 @@ Trained on 1.7 million transactions from 200 random users, then tested on the 74
 **With the same number of flags, the classifier catches 11 times as much fraud.** Its average precision is 0.612, where random guessing would score 0.001.
 
 ### What I learned
-- **Unusual is not the same as fraudulent.** The anomaly detector mostly flagged large but legitimate purchases.
+- **Unusual is not the same as fraudulent.** About 97% of what the anomaly detector flagged was legitimate.
 - **Context matters.** The most useful signals were whether the purchase was online, the type of store, whether it was abroad, and how the amount compared with the card's usual spending at that type of store.
 - **The cutoff is a business choice.** Flagging more transactions catches more fraud, but bothers more real customers.
 
