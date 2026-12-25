@@ -1,5 +1,33 @@
 # FraudDetector
-A two-stage anomaly detection system combining Isolation Forest (unsupervised outlier detection) with hand-written decision rules (human-interpretable) to identify potentially fraudulent credit card transactions.
+Finds fraudulent credit card transactions in two ways, and compares them on the same data:
+
+1. **Anomaly detector:** an Isolation Forest plus hand-written rules. It looks for unusual spending and never sees fraud labels.
+2. **Classifier:** gradient-boosted trees that learn from past fraud and each card's history.
+
+## Results
+Trained on 1.7 million transactions from 200 random users, then tested on the 745,188 that came next. Only 770 of those (0.1%) were fraud.
+
+| | Fraud caught | Flags that were fraud | Legitimate flagged |
+|---|---|---|---|
+| Anomaly detector | 50 of 770 (6.5%) | 50 of 1,911 (2.6%) | 1,861 |
+| Classifier | 319 of 770 (41.4%) | 319 of 386 (82.6%) | 67 |
+| Classifier, same number of flags as the anomaly detector | 560 of 770 (72.7%) | 560 of 1,911 (29.3%) | 1,351 |
+
+**With the same number of flags, the classifier catches 11 times as much fraud.** Its average precision is 0.612, where random guessing would score 0.001.
+
+### What I learned
+- **Unusual is not the same as fraudulent.** The anomaly detector mostly flagged large but legitimate purchases.
+- **Context matters.** The most useful signals were whether the purchase was online, the type of store, whether it was abroad, and how the amount compared with the card's usual spending at that type of store.
+- **The cutoff is a business choice.** Flagging more transactions catches more fraud, but bothers more real customers.
+
+### Limitations
+The dataset is synthetic, so results on real transactions would differ. The numbers come from one random sample of users, and the same users appear in the training and test periods.
+
+## How the test is kept fair
+- The oldest 70% of transactions are used for training and the newest 30% for testing.
+- Settings and the flagging cutoff are chosen on the last part of the training period, never on the test period.
+- History features use only earlier transactions on the same card. A test checks this.
+- Overall accuracy is not reported, because flagging nothing at all would score 99.9%.
 
 ## Installation
 ```bash
@@ -7,29 +35,20 @@ python -m pip install -r requirements.txt
 ```
 ## Usage
 ```bash
-python fraud_detector.py              # 20 random users
-python fraud_detector.py --users 50   # more users
+python fraud_classifier.py    # trains the classifier and compares both approaches
+python fraud_detector.py      # runs only the anomaly detector, on 20 users
+python -m pytest              # runs the tests
 ```
-The first run downloads IBM's synthetic [credit card transactions dataset](https://www.kaggle.com/datasets/ealtman2019/credit-card-transactions) from Kaggle. The oldest 70% of transactions train the model and the newest 30% are scored. The program then compares its flags with the dataset's fraud labels, which are never used for training.
+Add `--users 50` to either program to change the number of users. The first run downloads IBM's synthetic [credit card transactions dataset](https://www.kaggle.com/datasets/ealtman2019/credit-card-transactions) from Kaggle.
 
-Run the tests with `python -m pytest`.
+## Classifier Features
+- **Transaction:** amount, refund, time, online or chip, store type, foreign country, errors such as a wrong PIN
+- **New for this card:** merchant, city, store type
+- **Compared with past spending:** the card's average, and its average at that type of store
+- **Speed:** hours since the last purchase, and purchases in the last 24 hours
 
-## Results
-Trained on 121,004 transactions from 20 random users, then scored on the 51,860 that came next:
-
-| Measure | Result |
-|---|---|
-| Fraud caught (recall) | 4 of 56 (7.1%) |
-| Flags that were fraud (precision) | 4 of 160 (2.5%) |
-| Legitimate transactions flagged | 156 (0.30%) |
-
-Only about 0.1% of these transactions are fraud, so a flagged transaction is about 23 times more likely to be fraud than a random one. The detector still misses most fraud. It looks for unusual spending, and much of the fraud does not look unusual using only time, amount and whether the purchase was online. With just 4 frauds caught, these numbers will also vary between samples.
-
-The next steps are adding merchant and location features, and comparing against a model trained on the fraud labels.
-
-## Feature Extraction
+## Anomaly Detector Features
 Each transaction is represented as a multidimensional feature vector capturing patterns
-### Features
 1. Temporal Features: Cyclical encoding of the hour using sine/cosine transformations to capture 24-hour spending patterns
 2. Amount Features: Log-normalized transaction amounts to handle skewed distributions, with raw amounts used in the rules
 3. User-Relative Features: Z-score deviation from the card's historical spending average; hours since last transaction (used in the rules)
@@ -37,7 +56,7 @@ Each transaction is represented as a multidimensional feature vector capturing p
 ### User Profiling
 The system maintains a rolling profile for each card (lookback window = 100 transactions) that dynamically updates mean and standard deviation of spending amounts, enabling personalized anomaly detection that adapts to changes in spending behavior.
 
-## Design
+## Anomaly Detector Design
 ### Two Stage Approach
 1. Isolation Forest provides probabilistic anomaly scoring (0.0–1.0 confidence) based on learned feature distributions. This is a scaled anomaly score, not a calibrated probability of fraud
 2. Decision Tree Logic applies business rules and risk thresholds, making the final verdict interpretable to stakeholders
