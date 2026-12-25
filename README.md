@@ -14,6 +14,19 @@ The first run downloads IBM's synthetic [credit card transactions dataset](https
 
 Run the tests with `python -m pytest`.
 
+## Results
+Trained on 121,004 transactions from 20 random users, then scored on the 51,860 that came next:
+
+| Measure | Result |
+|---|---|
+| Fraud caught (recall) | 4 of 56 (7.1%) |
+| Flags that were fraud (precision) | 4 of 160 (2.5%) |
+| Legitimate transactions flagged | 156 (0.30%) |
+
+Only about 0.1% of these transactions are fraud, so a flagged transaction is about 23 times more likely to be fraud than a random one. The detector still misses most fraud. It looks for unusual spending, and much of the fraud does not look unusual using only time, amount and whether the purchase was online. With just 4 frauds caught, these numbers will also vary between samples.
+
+The next steps are adding merchant and location features, and comparing against a model trained on the fraud labels.
+
 ## Feature Extraction
 Each transaction is represented as a multidimensional feature vector capturing patterns
 ### Features
