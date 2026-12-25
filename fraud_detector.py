@@ -250,7 +250,8 @@ def prepare_data(df):
     #Card is only a per-user index (0, 1, 2...), so User is needed to identify a card
     df['cc_num'] = df['User'].astype(str) + '-' + df['Card'].astype(str)
     df['is_fraud'] = df['Is Fraud?'] == 'Yes'
-    df = df.rename(columns={'Use Chip': 'channel'})
+    df = df.rename(columns={'Use Chip': 'channel', 'Merchant Name': 'merchant', 'Merchant City': 'city',
+                            'Merchant State': 'state', 'MCC': 'mcc', 'Errors?': 'errors'})
     return df.sort_values('trans_date_trans_time', kind='stable').reset_index(drop=True)
 
 
@@ -266,7 +267,8 @@ def load_data(num_users=20, csv_path=None, seed=42):
 
     #The file is sorted by user, so taking the first rows would only cover one or two people.
     #Reading in chunks avoids holding all 24 million rows in memory.
-    columns = ['User', 'Card', 'Year', 'Month', 'Day', 'Time', 'Amount', 'Use Chip', 'Is Fraud?']
+    columns = ['User', 'Card', 'Year', 'Month', 'Day', 'Time', 'Amount', 'Use Chip', 'Merchant Name',
+               'Merchant City', 'Merchant State', 'MCC', 'Errors?', 'Is Fraud?']
     users = np.random.default_rng(seed).choice(2000, size=num_users, replace=False)
     chunks = pd.read_csv(csv_path, usecols=columns, chunksize=1_000_000)
     df = pd.concat([chunk[chunk['User'].isin(users)] for chunk in chunks])

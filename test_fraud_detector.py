@@ -15,7 +15,9 @@ def raw_rows(n=400, seed=0):
         'User': rng.integers(0, 3, n), 'Card': 0, 'Year': 2020, 'Month': rng.integers(1, 13, n),
         'Day': rng.integers(1, 29, n), 'Time': [f'{h:02d}:15' for h in rng.integers(8, 22, n)],
         'Amount': [f'${a:.2f}' for a in rng.normal(40, 10, n)],
-        'Use Chip': 'Swipe Transaction', 'Is Fraud?': 'No'})
+        'Use Chip': 'Swipe Transaction', 'Merchant Name': rng.integers(0, 30, n),
+        'Merchant City': rng.choice(['Miami', 'Tampa', 'Orlando'], n), 'Merchant State': 'FL',
+        'MCC': rng.choice([5411, 5812, 5541], n), 'Errors?': None, 'Is Fraud?': 'No'})
 
 
 def test_online_transactions_are_marked_risky():
